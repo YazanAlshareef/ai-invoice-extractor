@@ -43,8 +43,10 @@ def run(inbox, extractor, out_dir="out", today: date | None = None):
     store = Store(out_dir)
     seen, hashes = store.seen_keys(), store.seen_hashes()
     results = {}
-    for p in sorted(Path(inbox).iterdir()):
-        if p.suffix.lower() in EXTS:
-            results[p.name] = process_file(p, extractor, store, seen, today, hashes)
-    store.close()
+    try:
+        for p in sorted(Path(inbox).iterdir()):
+            if p.suffix.lower() in EXTS:
+                results[p.name] = process_file(p, extractor, store, seen, today, hashes)
+    finally:
+        store.close()
     return results
