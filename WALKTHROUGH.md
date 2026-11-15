@@ -1,46 +1,60 @@
-# Walkthrough: every file in plain English
+# Walkthrough: what each file does
 
-Flow: a file lands in `inbox/` -> `llm.py` asks a model (or a cached fixture) for JSON -> `schema.py` checks the shape -> `checks.py` checks the numbers -> `store.py` writes good rows or sends bad ones to `review.csv`. Files already stored (same hash) are skipped on a re-run.
+The short version: a file lands in `inbox/`, `llm.py` gets JSON out of it (from a model, or from a cached fixture), `schema.py` checks the shape, `checks.py` checks the numbers, and `store.py` either saves the row or sends it to `review.csv`. If a file's hash is already stored, a re-run skips it.
 
-## `extractor/`
+## extractor/
 
-- **`schema.py`** Two Pydantic models, `Invoice` and `LineItem`. Money is `Decimal`, not float, so 0.1 + 0.2 is exactly 0.3. Pydantic rejects a missing vendor, a bad date, a negative total or an empty line list.
-- **`llm.py`** The only file that knows about a provider.
-  - `GeminiExtractor` sends the PDF/image bytes plus a prompt and asks for JSON. It retries on 429/5xx with growing waits (and uses the server's "retry in N s" hint when given). It also waits 6 s between calls to stay under the free-tier request limit.
-  - Errors like a bad key or retired model (401/403/404) raise `FatalExtractionError` and stop the run, because every file would fail the same way. A 400 only sends that one file to review. Files over 15 MB are rejected before upload, and retry waits are capped at 60 s.
-  - `FixtureExtractor` is `--dry-run`: it reads `fixtures/<name>.json` instead of calling anything.
-  - `get_extractor` picks one using `--dry-run` or `LLM_PROVIDER`.
-- **`checks.py`** The sanity checks, each returns a list of problems: line math (qty x price = amount), line sum = subtotal, subtotal + tax = total (1 cent tolerance), date not in the future and not before 2015, duplicate (same vendor + invoice number, case-insensitive), and confidence below 0.8.
-- **`store.py`** Writes SQLite (`out/invoices.sqlite`, with a primary key on the duplicate key) and CSVs (`invoices.csv`, `line_items.csv`, `review.csv`). SQLite remembers invoices and file hashes between runs, so re-running the inbox does not double-count.
-- **`pipeline.py`** `process_file` runs one file through extract -> validate -> checks -> store or review. `run` loops over the inbox.
-- **`__main__.py`** The command line: `python -m extractor [--dry-run]`. Loads `.env.local`.
-- **`synth.py`** Makes the 12 fake invoices, their ground truth, and the simulated model answers. Seeded, so output is repeatable.
-- **`evaluate.py`** Compares extractor output with `truth/` field by field and prints accuracy.
+**`schema.py`** has two Pydantic models, `Invoice` and `LineItem`. Money is `Decimal` so that 0.1 + 0.2 really is 0.3. A missing vendor, a bad date, a negative total, an empty line list or a currency that isn't three letters is rejected here, before any check runs.
 
-## Project files
+**`llm.py`** is the only file that knows which provider is in use. `GeminiExtractor` sends the PDF or image bytes with a prompt and asks for JSON. When the service says 429 or 5xx it waits and tries again, using the server's own "retry in N seconds" hint if there is one, and never waiting more than 60 s. It also leaves 6 s between calls so the free tier doesn't push back.
 
-- **`requirements.txt`** Runtime packages: pydantic, google-genai, python-dotenv.
-- **`requirements-dev.txt`** Adds pytest, reportlab and pillow (for tests and the synthetic generator).
-- **`.env.example`** Template for `.env.local`: provider, model name, empty key slot. Copy it; never put a real key in it.
-- **`.gitignore`** Keeps `.env.local`, `out/`, databases and caches out of git.
-- **`LICENSE`** MIT.
-- **`extractor/__init__.py`** Empty; makes `extractor` a package so `python -m extractor` works.
+Some errors are not worth retrying. A bad key or a retired model (401, 403, 404) would fail every file the same way, so those raise `FatalExtractionError` and stop the run. A 400 only sends that one file to review. Files over 15 MB are refused before upload, and an empty or blocked reply from the model becomes a readable message instead of a JSON error.
+
+`FixtureExtractor` is what `--dry-run` uses. It reads `fixtures/<name>.json` and calls nothing. `get_extractor` picks between the two from the flag or from `LLM_PROVIDER`.
+
+**`checks.py`** holds the sanity checks. Each one returns a list of problems. They cover quantity times price against the line amount, the line sum against the subtotal, subtotal plus tax against the total (one cent of slack), a date that is in the future or before 2015, a repeat of vendor plus invoice number (case doesn't matter), and confidence under 0.8.
+
+**`store.py`** writes `out/invoices.sqlite` plus `invoices.csv`, `line_items.csv` and `review.csv`. The SQLite table has a primary key on the duplicate key and keeps each file's hash, which is how a re-run knows what it has seen.
+
+**`pipeline.py`** has `process_file`, which takes one file through read, extract, validate, check, then store or review. A file it can't read goes to review with the reason. `run` loops over the inbox.
+
+**`__main__.py`** is the command line, `python -m extractor [--dry-run]`. It loads `.env.local` first.
+
+**`synth.py`** makes the 12 fake invoices, the ground truth and the simulated model answers. It is seeded, so you get the same files every time.
+
+**`evaluate.py`** compares what the extractor returns with `truth/`, field by field, and prints the score. If the run hits a fatal error it stops instead of printing a misleading score.
+
+## Other files
+
+- `requirements.txt` lists what the extractor needs at runtime: pydantic, google-genai, python-dotenv.
+- `requirements-dev.txt` adds pytest, reportlab and pillow, which the tests and the generator use.
+- `.env.example` is the template for `.env.local`. Copy it and fill in your own key. The real file is git-ignored.
+- `.github/workflows/ci.yml` runs `python -m pytest -q` and `python -m extractor --dry-run` on every push to main and on pull requests. No secrets, no network calls to a model.
+- `.gitignore` keeps `.env.local`, `out/`, databases and caches out of git.
+- `LICENSE` is MIT.
+- `extractor/__init__.py` is empty. It makes `extractor` a package so `python -m extractor` works.
 
 ## Data folders
 
-- **`inbox/`** 12 synthetic invoices (9 PDF, 3 PNG). All say "SYNTHETIC SAMPLE".
-- **`truth/`** What is actually printed on each invoice. 10, 11 and 12 are planted problems (duplicate of 01, year-2099 date, printed total wrong by 10.00).
-- **`fixtures/`** Hand-written stand-ins for model answers. Four contain deliberate mistakes (see README). They are not real Gemini output.
+- `inbox/` has the 12 synthetic invoices (9 PDF, 3 PNG), each stamped "SYNTHETIC SAMPLE".
+- `truth/` is what is actually printed on each one. Invoices 10, 11 and 12 are planted problems: a duplicate of 01, a date in 2099, and a printed total that is 10.00 too high.
+- `fixtures/` are stand-ins for model answers, written by hand. Four of them contain mistakes on purpose (the README lists them). They are not Gemini output.
 
-## `tests/`
+## tests/
 
-- **`test_checks.py`** Validators, totals, dates, duplicates, confidence.
-- **`test_llm.py`** The adapter with a fake client: retry, backoff, server delay, giving up, fatal errors, bad JSON, 6 s spacing, missing key.
-- **`test_pipeline.py`** Whole pipeline on the synthetic set, re-run safety, failures going to review.
+- `test_checks.py` covers the validators and each check.
+- `test_llm.py` runs the adapter against a fake client: retries, backoff, the server's delay, giving up, fatal codes, bad and empty replies, the 6 s spacing, the missing key, oversize files.
+- `test_pipeline.py` runs the whole pipeline on the synthetic set, including re-runs and files that can't be read.
+- `test_evaluate.py` checks that a fatal error stops the accuracy report and that a missing inbox file exits cleanly.
 
-## Likely interview questions
+## Questions I'd expect
 
-- *Why Decimal?* Float rounding breaks "do totals add up".
-- *Why not trust the model's confidence alone?* It is self-reported. The arithmetic checks are independent and caught most of the injected errors.
-- *What do the checks miss?* A consistently wrong value, e.g. a misspelled vendor (inv_08), passes every check. Only a human or a ground-truth comparison finds it.
-- *Why a fixture mode?* Tests and CI need no key, no network, no quota.
+**Why Decimal?** Float rounding would make "do the totals add up" unreliable.
+
+**Why not trust the model's confidence?** It reports it about itself. The arithmetic checks don't depend on the model, and they caught most of the errors I planted.
+
+**What do the checks miss?** A wrong value that is consistent with everything else. The misspelled vendor in inv_08 passes every check. Only a person, or a comparison with ground truth, finds it.
+
+**Why a fixture mode?** So tests and CI need no key, no network and no quota.
+
+**Has it run against Gemini?** No. See the Status section of the README.
