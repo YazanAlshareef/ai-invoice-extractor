@@ -124,3 +124,9 @@ def test_fixture_extractor(tmp_path, pdf):
 def test_parse_json_rejects_non_object():
     with pytest.raises(ExtractionError):
         parse_json("[1]")
+
+
+@pytest.mark.parametrize("text", [None, "", "   "])
+def test_empty_reply_has_a_clear_message(text):
+    with pytest.raises(ExtractionError, match="no text"):
+        parse_json(text)

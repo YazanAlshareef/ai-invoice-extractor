@@ -13,7 +13,11 @@ EXTS = {".pdf", ".png", ".jpg", ".jpeg"}
 def process_file(path: Path, extractor, store: Store, seen: set[str], today: date | None = None,
                  hashes: set[str] | None = None):
     """Returns ("ok", []), ("review", reasons) or ("skipped", [])."""
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    try:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as e:  # locked, deleted mid-run, permissions: fail this file only
+        store.add_review(path.name, [f"could not read file: {e}"], None)
+        return "review", [f"could not read file: {e}"]
     if hashes is not None and digest in hashes:
         return "skipped", ["already stored"]
     try:

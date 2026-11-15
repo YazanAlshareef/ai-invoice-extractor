@@ -38,7 +38,9 @@ MAX_BYTES = 15 * 1024 * 1024  # inline upload limit is ~20 MB; stay under
 
 def parse_json(text: str) -> dict:
     """Model output -> dict. Tolerates ```json fences."""
-    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+    if not (text or "").strip():
+        raise ExtractionError("model returned no text (empty or blocked reply)")
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
     try:
         data = json.loads(t)
     except json.JSONDecodeError as e:
