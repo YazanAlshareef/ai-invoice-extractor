@@ -20,3 +20,9 @@ def test_fatal_error_stops_evaluation():
 def test_truth_without_inbox_file_exits_cleanly(tmp_path):
     with pytest.raises(SystemExit, match="no file"):
         evaluate(None, tmp_path, ROOT / "truth")
+
+
+def test_empty_truth_dir_reports_cleanly(tmp_path):
+    from extractor.evaluate import report
+
+    assert "no truth files" in report(evaluate(None, tmp_path, tmp_path))
