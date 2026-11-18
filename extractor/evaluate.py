@@ -50,6 +50,8 @@ def evaluate(extractor, inbox="inbox", truth_dir="truth"):
 
 
 def report(rows):
+    if not rows:
+        return "no truth files found, nothing to score"
     cols = FIELDS + ["line_items"]
     n = len(rows)
     lines = [f"{'field':16} correct"]
