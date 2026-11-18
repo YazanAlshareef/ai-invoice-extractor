@@ -12,7 +12,16 @@ LINE_COLS = ["invoice_number", "vendor", "description", "quantity", "unit_price"
 REVIEW_COLS = ["source_file", "reason", "raw_json"]
 
 
+TEXT_COLS = {"vendor", "invoice_number", "description"}
+
+
+def _safe(k, v):
+    # stop spreadsheets running text that starts like a formula; text columns only so numbers stay as is
+    return "'" + v if k in TEXT_COLS and isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 def _append(path: Path, cols, row):
+    row = {k: _safe(k, v) for k, v in row.items()}
     new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
