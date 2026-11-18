@@ -85,3 +85,8 @@ def test_low_confidence():
 
 def test_money_is_decimal_not_float():
     assert isinstance(inv(), Invoice) and isinstance(inv().total, Decimal)
+
+
+def test_currency_must_be_three_uppercase_letters():
+    for bad in ("12$", "usd", "US", "USDD"):
+        assert checks.validate(raw(currency=bad))[0] is None
