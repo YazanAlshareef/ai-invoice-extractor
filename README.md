@@ -105,10 +105,6 @@ The part I find most useful: inv_08 has a vendor typo (`o` for `0`) that is perf
 - One live call hung for about 20 minutes. I added the 60 s timeout and treat client timeouts as retryable.
 - The service then kept returning 503/504. Unresolved, see Status.
 
-## How AI helped
-
-An AI coding assistant wrote the first draft of the schema, adapter, checks, tests and the synthetic generator. I decided what the checks should be and how the review flow works. I ran the tests and the dry run myself; the output above is what they printed.
-
 ## Limits
 
 - Live accuracy is unknown.
