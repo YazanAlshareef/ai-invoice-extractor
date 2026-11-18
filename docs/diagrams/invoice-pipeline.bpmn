@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+<process id="invoice_pipeline" name="Process one invoice file" isExecutable="false">
+<startEvent id="Start" name="File in inbox"><outgoing>Flow_1</outgoing></startEvent>
+<task id="T_hash" name="Read file and hash it"><incoming>Flow_1</incoming><outgoing>Flow_2</outgoing></task>
+<exclusiveGateway id="G_read" name="File readable?"><incoming>Flow_2</incoming><outgoing>Flow_3</outgoing><outgoing>Flow_13</outgoing></exclusiveGateway>
+<exclusiveGateway id="G_seen" name="Hash already stored?"><incoming>Flow_3</incoming><outgoing>Flow_4</outgoing><outgoing>Flow_12</outgoing></exclusiveGateway>
+<task id="T_extract" name="Extract fields with extractor"><incoming>Flow_4</incoming><outgoing>Flow_5</outgoing></task>
+<exclusiveGateway id="G_ext" name="Extraction succeeded?"><incoming>Flow_5</incoming><outgoing>Flow_6</outgoing><outgoing>Flow_14</outgoing></exclusiveGateway>
+<task id="T_valid" name="Validate against Invoice schema"><incoming>Flow_6</incoming><outgoing>Flow_7</outgoing></task>
+<exclusiveGateway id="G_val" name="Schema valid?"><incoming>Flow_7</incoming><outgoing>Flow_8</outgoing><outgoing>Flow_15</outgoing></exclusiveGateway>
+<task id="T_checks" name="Run totals, date, duplicate and confidence checks"><incoming>Flow_8</incoming><outgoing>Flow_9</outgoing></task>
+<exclusiveGateway id="G_prob" name="Any problems?"><incoming>Flow_9</incoming><outgoing>Flow_10</outgoing><outgoing>Flow_16</outgoing></exclusiveGateway>
+<task id="T_store" name="Write invoice to SQLite and CSV"><incoming>Flow_10</incoming><outgoing>Flow_11</outgoing></task>
+<endEvent id="End_ok" name="Invoice stored"><incoming>Flow_11</incoming></endEvent>
+<endEvent id="End_skip" name="File skipped"><incoming>Flow_12</incoming></endEvent>
+<task id="T_review" name="Write reasons to review.csv"><incoming>Flow_13</incoming><incoming>Flow_14</incoming><incoming>Flow_15</incoming><incoming>Flow_16</incoming><outgoing>Flow_17</outgoing></task>
+<endEvent id="End_rev" name="Sent to review"><incoming>Flow_17</incoming></endEvent>
+<sequenceFlow id="Flow_1" sourceRef="Start" targetRef="T_hash"/>
+<sequenceFlow id="Flow_2" sourceRef="T_hash" targetRef="G_read"/>
+<sequenceFlow id="Flow_3" name="yes" sourceRef="G_read" targetRef="G_seen"/>
+<sequenceFlow id="Flow_4" name="no" sourceRef="G_seen" targetRef="T_extract"/>
+<sequenceFlow id="Flow_5" sourceRef="T_extract" targetRef="G_ext"/>
+<sequenceFlow id="Flow_6" name="yes" sourceRef="G_ext" targetRef="T_valid"/>
+<sequenceFlow id="Flow_7" sourceRef="T_valid" targetRef="G_val"/>
+<sequenceFlow id="Flow_8" name="yes" sourceRef="G_val" targetRef="T_checks"/>
+<sequenceFlow id="Flow_9" sourceRef="T_checks" targetRef="G_prob"/>
+<sequenceFlow id="Flow_10" name="no" sourceRef="G_prob" targetRef="T_store"/>
+<sequenceFlow id="Flow_11" sourceRef="T_store" targetRef="End_ok"/>
+<sequenceFlow id="Flow_12" name="yes" sourceRef="G_seen" targetRef="End_skip"/>
+<sequenceFlow id="Flow_13" name="no" sourceRef="G_read" targetRef="T_review"/>
+<sequenceFlow id="Flow_14" name="no" sourceRef="G_ext" targetRef="T_review"/>
+<sequenceFlow id="Flow_15" name="no" sourceRef="G_val" targetRef="T_review"/>
+<sequenceFlow id="Flow_16" name="yes" sourceRef="G_prob" targetRef="T_review"/>
+<sequenceFlow id="Flow_17" sourceRef="T_review" targetRef="End_rev"/>
+</process>
+<bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="invoice_pipeline">
+<bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="188" y="220"/><di:waypoint x="240" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="340" y="220"/><di:waypoint x="395" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="445" y="220"/><di:waypoint x="500" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="550" y="220"/><di:waypoint x="610" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="710" y="220"/><di:waypoint x="765" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="815" y="220"/><di:waypoint x="870" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="970" y="220"/><di:waypoint x="1025" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1075" y="220"/><di:waypoint x="1130" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1230" y="220"/><di:waypoint x="1285" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1335" y="220"/><di:waypoint x="1390" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1490" y="220"/><di:waypoint x="1552" y="220"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="525" y="195"/><di:waypoint x="525" y="100"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="420" y="245"/><di:waypoint x="420" y="410"/><di:waypoint x="1100" y="410"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="790" y="245"/><di:waypoint x="790" y="410"/><di:waypoint x="1100" y="410"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1050" y="245"/><di:waypoint x="1050" y="410"/><di:waypoint x="1100" y="410"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="1310" y="245"/><di:waypoint x="1310" y="410"/><di:waypoint x="1200" y="410"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1150" y="440"/><di:waypoint x="1150" y="502"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="152" y="202" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_hash_di" bpmnElement="T_hash"><dc:Bounds x="240" y="190" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G_read_di" bpmnElement="G_read" isMarkerVisible="true"><dc:Bounds x="395" y="195" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G_seen_di" bpmnElement="G_seen" isMarkerVisible="true"><dc:Bounds x="500" y="195" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_extract_di" bpmnElement="T_extract"><dc:Bounds x="610" y="190" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G_ext_di" bpmnElement="G_ext" isMarkerVisible="true"><dc:Bounds x="765" y="195" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_valid_di" bpmnElement="T_valid"><dc:Bounds x="870" y="190" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G_val_di" bpmnElement="G_val" isMarkerVisible="true"><dc:Bounds x="1025" y="195" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_checks_di" bpmnElement="T_checks"><dc:Bounds x="1130" y="190" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G_prob_di" bpmnElement="G_prob" isMarkerVisible="true"><dc:Bounds x="1285" y="195" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_store_di" bpmnElement="T_store"><dc:Bounds x="1390" y="190" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="End_ok_di" bpmnElement="End_ok"><dc:Bounds x="1552" y="202" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="End_skip_di" bpmnElement="End_skip"><dc:Bounds x="507" y="64" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="T_review_di" bpmnElement="T_review"><dc:Bounds x="1100" y="380" width="100" height="60"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="End_rev_di" bpmnElement="End_rev"><dc:Bounds x="1132" y="502" width="36" height="36"/></bpmndi:BPMNShape>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</definitions>

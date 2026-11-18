@@ -117,3 +117,12 @@ An AI coding assistant wrote the first draft of the schema, adapter, checks, tes
 - The confidence score is the model's own and I don't trust it on its own.
 
 `WALKTHROUGH.md` explains each file. MIT licence.
+
+## Diagrams
+
+- [Architecture](docs/diagrams/architecture.md): components and files read and written
+- [Classes](docs/diagrams/classes.md): Pydantic models, extractors, store
+- [Sequences](docs/diagrams/sequences.md): inbox to stored row, and the review path
+- [Validation checks](docs/diagrams/validation.md): the checks in order
+- [Database](docs/diagrams/database.md): SQLite tables
+- [BPMN process](docs/diagrams/bpmn.md): the pipeline as BPMN 2.0, file at `docs/diagrams/invoice-pipeline.bpmn`
