@@ -81,3 +81,21 @@ def test_unreadable_file_goes_to_review(tmp_path, monkeypatch):
     res = run(inbox, FixtureExtractor(ROOT / "fixtures"), tmp_path / "out", TODAY)
     assert res["x.pdf"][0] == "review"
     assert "could not read" in rows(tmp_path / "out" / "review.csv")[0]["reason"]
+
+
+def test_fatal_error_still_closes_the_store(tmp_path, monkeypatch):
+    import pytest
+    from extractor import pipeline
+    from extractor.llm import FatalExtractionError
+
+    closed = []
+    real = pipeline.Store.close
+    monkeypatch.setattr(pipeline.Store, "close", lambda self: (closed.append(1), real(self)))
+
+    class RetiredModel:
+        def extract(self, p):
+            raise FatalExtractionError("404 model gone")
+
+    with pytest.raises(FatalExtractionError):
+        run(one_file_inbox(tmp_path), RetiredModel(), tmp_path / "out", TODAY)
+    assert closed == [1]
