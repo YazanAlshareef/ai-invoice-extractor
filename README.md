@@ -60,6 +60,20 @@ python -m extractor.evaluate --dry-run    # field accuracy against truth/
 
 For a live run, copy `.env.example` to `.env.local`, put your key in `GEMINI_API_KEY`, set `GEMINI_MODEL` to a model your key can use, then run `python -m extractor`. Output goes to `out/`: `invoices.sqlite`, `invoices.csv`, `line_items.csv`, `review.csv`.
 
+## Web demo
+
+A small Gradio app (`app.py`) wraps the same pipeline.
+
+```bash
+pip install -r requirements.txt
+python app.py        # http://127.0.0.1:7860
+```
+
+- **Sample mode** (default, no key): pick one of the bundled synthetic invoices. It replays the cached fixture through the normal pipeline and shows the preview, the extracted JSON, a pass/fail row for schema, totals, date, duplicates and confidence, and a "needs review" verdict with the reasons. Dates are checked as if today were 2026-11-06 so results do not drift. A badge says which mode ran.
+- **Live mode** only appears if `GEMINI_API_KEY` is set in the environment (or `.env.local`). Otherwise the page says live mode is off. Limits: PDF, PNG or JPG only, 5 MB max, 5 extractions per browser session, 10 per minute across all visitors. Uploads are not saved; the temp copy is deleted after each run.
+
+The live Gemini path in the demo is **not run with a live key**. It is only tested with the fake client, same as the rest of the adapter (see the status section above).
+
 ## Status: not run with a live key
 
 I did not get a live Gemini run to finish. My last attempt returned `503` and `504` (`DEADLINE_EXCEEDED`) even for a plain "say ok" request, so I can't say how well the model reads these invoices. The adapter has only been tested against a fake client.
