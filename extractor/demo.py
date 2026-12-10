@@ -14,8 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from . import checks
-from .llm import ExtractionError, FatalExtractionError, FixtureExtractor, GeminiExtractor
+from .llm import FatalExtractionError, FixtureExtractor, GeminiExtractor
 from .pipeline import EXTS, process_file, run
 from .store import Store
 

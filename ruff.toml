@@ -1,0 +1,7 @@
+[lint]
+# pyflakes plus the basic pycodestyle errors
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# compact drawing code for the synthetic invoices
+"extractor/synth.py" = ["E702"]
