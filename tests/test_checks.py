@@ -90,3 +90,11 @@ def test_money_is_decimal_not_float():
 def test_currency_must_be_three_uppercase_letters():
     for bad in ("12$", "usd", "US", "USDD"):
         assert checks.validate(raw(currency=bad))[0] is None
+
+
+def test_blank_text_fields_are_rejected_and_padding_is_stripped():
+    for kw in ({"vendor": "   "}, {"invoice_number": "\t"},
+               {"line_items": [{"description": " ", "quantity": "1", "unit_price": "1", "amount": "1"}]}):
+        i, errs = checks.validate(raw(**kw))
+        assert i is None and len(errs) == 1
+    assert inv(vendor="  Acme Pty  ").vendor == "Acme Pty"
