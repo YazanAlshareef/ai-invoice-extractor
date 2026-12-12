@@ -80,7 +80,7 @@ I did not get a live Gemini run to finish. My last attempt returned `503` and `5
 
 The default model name in `llm.py` has never worked in a live call from here. Docs for the Python SDK use the alias `gemini-flash-latest` in their examples; I have not tried it. Set `GEMINI_MODEL` yourself.
 
-What I did verify: 56 tests pass offline with no key and no network (and in a fresh virtual environment, the same commands the CI workflow runs), and `--dry-run` works end to end.
+What I did verify: 64 tests pass offline with no key and no network (and in a fresh virtual environment, the same commands the CI workflow runs), and `--dry-run` works end to end.
 
 ## How it works
 
