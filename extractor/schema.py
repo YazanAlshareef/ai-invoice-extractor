@@ -2,10 +2,15 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+# Strip text before the length check, so a blank "   " vendor or description fails like "".
+STRIP = ConfigDict(str_strip_whitespace=True)
 
 
 class LineItem(BaseModel):
+    model_config = STRIP
+
     description: str = Field(min_length=1)
     quantity: Decimal = Field(gt=0)
     unit_price: Decimal = Field(ge=0)
@@ -13,6 +18,8 @@ class LineItem(BaseModel):
 
 
 class Invoice(BaseModel):
+    model_config = STRIP
+
     vendor: str = Field(min_length=1)
     invoice_number: str = Field(min_length=1)
     invoice_date: date
