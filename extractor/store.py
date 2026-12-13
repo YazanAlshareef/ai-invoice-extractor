@@ -52,15 +52,17 @@ class Store:
     def add_invoice(self, inv: Invoice, source_file: str, file_hash: str = ""):
         k = dup_key(inv)
         row = {"source_file": source_file, **inv.model_dump(mode="json", exclude={"line_items"})}
+        # CSV writes happen inside the transaction: if one fails, SQLite rolls back and the
+        # file is processed again on the next run instead of being missing from the CSVs for good.
         with self.db:
             self.db.execute("INSERT INTO invoices VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                             (k, file_hash, *[row[c] for c in INV_COLS]))
             self.db.executemany("INSERT INTO line_items VALUES(?,?,?,?,?)",
                                 [(k, li.description, str(li.quantity), str(li.unit_price), str(li.amount)) for li in inv.line_items])
-        _append(self.dir / "invoices.csv", INV_COLS, row)
-        for li in inv.line_items:
-            _append(self.dir / "line_items.csv", LINE_COLS,
-                    {"invoice_number": inv.invoice_number, "vendor": inv.vendor, **li.model_dump(mode="json")})
+            _append(self.dir / "invoices.csv", INV_COLS, row)
+            for li in inv.line_items:
+                _append(self.dir / "line_items.csv", LINE_COLS,
+                        {"invoice_number": inv.invoice_number, "vendor": inv.vendor, **li.model_dump(mode="json")})
 
     def add_review(self, source_file: str, reasons: list[str], raw):
         _append(self.dir / "review.csv", REVIEW_COLS,
