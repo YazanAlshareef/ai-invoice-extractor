@@ -43,3 +43,15 @@ Diagrams live on the docs/diagrams branch, in docs/diagrams/ (architecture.md, b
 ### Status
 
 All branches are local and await the owner's approval. Nothing is pushed or merged.
+
+## 2026-12-13, status update
+
+The "Status", "Not checked" and "Diagrams" lines above are out of date. Checked against main (143a696):
+
+- The cycle-1 branches are merged: currency letters (380d6ee), CSV formula escape (912f8aa), store closed on error (3dd7355) and the empty truth/ fix (77055f7).
+- The diagrams are on main in docs/diagrams/ (405b6af) and linked from the README; there is no docs/diagrams branch on GitHub.
+- Backlog item 5 is done; item 1 is done for text (pull request #4); item 3 is done for Store, score and report (#5).
+- Still open: number bounds (item 1, needs real invoices), the SQLite and CSV write not being one unit (item 2), direct tests for the CLI, `get_extractor` and synth (item 3), and the default model name (item 4, needs a live call).
+- The CSV escape now also covers the file name and the review reason (pull request #7). The README says which columns are escaped, and WALKTHROUGH.md says a currency needs three capital letters.
+- Lint and type checks run in CI: ruff and mypy (#1, #6). A fresh dry run still gives 6 written and 6 sent to review, and the evaluation still scores 81 of 84 fields.
+- Still not checked: live Gemini calls and the default model name.
