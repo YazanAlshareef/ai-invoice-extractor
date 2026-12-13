@@ -90,7 +90,11 @@ def test_fatal_error_still_closes_the_store(tmp_path, monkeypatch):
 
     closed = []
     real = pipeline.Store.close
-    monkeypatch.setattr(pipeline.Store, "close", lambda self: (closed.append(1), real(self)))
+    def close(self):
+        closed.append(1)
+        real(self)
+
+    monkeypatch.setattr(pipeline.Store, "close", close)
 
     class RetiredModel:
         def extract(self, p):

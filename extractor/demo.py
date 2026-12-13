@@ -67,7 +67,7 @@ CHECK_ROWS = [
 
 
 def build_checks(reasons, extracted=True):
-    rows = []
+    rows: list[tuple[str, bool | None, str]] = []
     for label, prefixes in CHECK_ROWS:
         hits = [r for r in reasons if r.startswith(prefixes)]
         rows.append((label, not hits, "; ".join(hits) or "ok"))
@@ -110,7 +110,9 @@ class CallLimiter:
 
     def __init__(self, session_cap=SESSION_CAP, per_minute=GLOBAL_PER_MIN, clock=time.monotonic):
         self.session_cap, self.per_minute, self.clock = session_cap, per_minute, clock
-        self.sessions, self.recent, self.lock = {}, deque(), threading.Lock()
+        self.sessions: dict[str, int] = {}
+        self.recent: deque[float] = deque()
+        self.lock = threading.Lock()
 
     def acquire(self, session):
         with self.lock:

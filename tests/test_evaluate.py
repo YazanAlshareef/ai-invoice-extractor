@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -28,7 +29,7 @@ def test_empty_truth_dir_reports_cleanly(tmp_path):
     assert "no truth files" in report(evaluate(None, tmp_path, tmp_path))
 
 
-TRUTH = {"vendor": "Acme", "invoice_number": "A1", "invoice_date": "2026-01-10", "subtotal": "30.00",
+TRUTH: dict[str, Any] = {"vendor": "Acme", "invoice_number": "A1", "invoice_date": "2026-01-10", "subtotal": "30.00",
          "tax": "3.00", "total": "33.00",
          "line_items": [{"description": "x", "quantity": "2", "unit_price": "10.00", "amount": "20.00"}]}
 
