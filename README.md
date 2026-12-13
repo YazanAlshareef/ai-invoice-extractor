@@ -125,6 +125,7 @@ The part I find most useful: inv_08 has a vendor typo (`o` for `0`) that is perf
 - The duplicate key is vendor plus invoice number, so a misread vendor slips past it.
 - One currency per invoice. Multi-page handling is whatever the model does.
 - The confidence score is the model's own and I don't trust it on its own.
+- In the CSV files, text that starts like a spreadsheet formula (`=`, `+`, `-`, `@`, tab, CR) gets a leading apostrophe. This covers the file name, vendor, invoice number, line descriptions and review reasons; `raw_json` and numbers are written as they are. SQLite keeps the original text.
 
 `WALKTHROUGH.md` explains each file. MIT licence.
 
