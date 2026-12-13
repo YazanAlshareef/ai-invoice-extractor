@@ -4,7 +4,7 @@ The short version: a file lands in `inbox/`, `llm.py` gets JSON out of it (from 
 
 ## extractor/
 
-**`schema.py`** has two Pydantic models, `Invoice` and `LineItem`. Money is `Decimal` so that 0.1 + 0.2 really is 0.3. A missing vendor, a bad date, a negative total, an empty line list or a currency that isn't three letters is rejected here, before any check runs.
+**`schema.py`** has two Pydantic models, `Invoice` and `LineItem`. Money is `Decimal` so that 0.1 + 0.2 really is 0.3. A missing vendor, a bad date, a negative total, an empty line list or a currency that isn't three capital letters (so `usd` goes to review) is rejected here, before any check runs.
 
 **`llm.py`** is the only file that knows which provider is in use. `GeminiExtractor` sends the PDF or image bytes with a prompt and asks for JSON. When the service says 429 or 5xx it waits and tries again, using the server's own "retry in N seconds" hint if there is one, and never waiting more than 60 s. It also leaves 6 s between calls so the free tier doesn't push back.
 

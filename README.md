@@ -80,7 +80,7 @@ I did not get a live Gemini run to finish. My last attempt returned `503` and `5
 
 The default model name in `llm.py` has never worked in a live call from here. Docs for the Python SDK use the alias `gemini-flash-latest` in their examples; I have not tried it. Set `GEMINI_MODEL` yourself.
 
-What I did verify: 64 tests pass offline with no key and no network (and in a fresh virtual environment, the same commands the CI workflow runs), and `--dry-run` works end to end.
+What I did verify: 65 tests pass offline with no key and no network (and in a fresh virtual environment, the same commands the CI workflow runs), and `--dry-run` works end to end.
 
 ## How it works
 
@@ -125,6 +125,7 @@ The part I find most useful: inv_08 has a vendor typo (`o` for `0`) that is perf
 - The duplicate key is vendor plus invoice number, so a misread vendor slips past it.
 - One currency per invoice. Multi-page handling is whatever the model does.
 - The confidence score is the model's own and I don't trust it on its own.
+- In the CSV files, text that starts like a spreadsheet formula (`=`, `+`, `-`, `@`, tab, CR) gets a leading apostrophe. This covers the file name, vendor, invoice number, line descriptions and review reasons; `raw_json` and numbers are written as they are. SQLite keeps the original text.
 
 `WALKTHROUGH.md` explains each file. MIT licence.
 

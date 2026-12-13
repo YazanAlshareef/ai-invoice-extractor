@@ -17,6 +17,16 @@ def test_csv_escapes_formula_text_but_not_numbers(tmp_path):
     assert lines[0]["description"] == "'+cmd" and lines[1]["description"] == "y"
 
 
+def test_csv_escapes_formula_file_name_and_reason(tmp_path):
+    s = Store(tmp_path)
+    s.add_invoice(inv(), "=HYPERLINK(\"x\").pdf")
+    s.add_review("@b.pdf", ["-bad"], None)
+    s.close()
+    assert _rows(tmp_path / "invoices.csv")[0]["source_file"] == "'=HYPERLINK(\"x\").pdf"
+    review = _rows(tmp_path / "review.csv")[0]
+    assert review["source_file"] == "'@b.pdf" and review["reason"] == "'-bad" and review["raw_json"] == "null"
+
+
 def _rows(path):
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))

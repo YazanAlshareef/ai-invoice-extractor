@@ -12,7 +12,7 @@ LINE_COLS = ["invoice_number", "vendor", "description", "quantity", "unit_price"
 REVIEW_COLS = ["source_file", "reason", "raw_json"]
 
 
-TEXT_COLS = {"vendor", "invoice_number", "description"}
+TEXT_COLS = {"source_file", "vendor", "invoice_number", "description", "reason"}
 
 
 def _safe(k, v):
