@@ -55,3 +55,4 @@ The "Status", "Not checked" and "Diagrams" lines above are out of date. Checked 
 - The CSV escape now also covers the file name and the review reason (pull request #7). The README says which columns are escaped, and WALKTHROUGH.md says a currency needs three capital letters.
 - Lint and type checks run in CI: ruff and mypy (#1, #6). A fresh dry run still gives 6 written and 6 sent to review, and the evaluation still scores 81 of 84 fields.
 - Still not checked: live Gemini calls and the default model name.
+- Item 3 done after this update: tests/test_cli.py covers the CLI (dry run, second run skips stored files, missing key), `get_extractor` (each provider path) and synth (rebuilds the committed truth/ and fixtures/ exactly, planted problems, injected mistakes).
