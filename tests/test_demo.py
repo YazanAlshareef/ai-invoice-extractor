@@ -29,7 +29,7 @@ def fake(script):
 
 def test_sample_mode_ok_and_review_with_reason():
     ok = demo.run_sample("inv_01.pdf")
-    assert ok.mode == "sample" and ok.status == "ok" and ok.raw["vendor"]
+    assert ok.mode == "sample" and ok.status == "ok" and ok.raw is not None and ok.raw["vendor"]
     bad = demo.run_sample("inv_11.pdf")
     assert bad.status == "review" and any("future" in r for r in bad.reasons)
     assert dict((a, b) for a, b, _ in bad.checks)["Date"] is False
@@ -77,7 +77,7 @@ def test_rejects_bad_type_size_and_content(tmp_path):
 
 def test_live_ok_and_upload_deleted(key, pdf):
     r = demo.run_live(pdf, "s", demo.CallLimiter(), fake([json.dumps(GOOD)]))
-    assert r.mode == "live" and r.status == "ok" and r.raw["vendor"] == "Acme"
+    assert r.mode == "live" and r.status == "ok" and r.raw is not None and r.raw["vendor"] == "Acme"
     assert not pdf.exists()
 
 

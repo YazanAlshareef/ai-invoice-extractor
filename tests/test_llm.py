@@ -32,7 +32,7 @@ def pdf(tmp_path):
 
 
 def make(script, **kw):
-    sleeps = []
+    sleeps: list[float] = []
     ex = GeminiExtractor(client=FakeClient(script), model="m", sleep=sleeps.append, min_interval=0, **kw)
     return ex, sleeps
 
@@ -100,7 +100,7 @@ def test_bad_json_is_not_retried(pdf):
 
 
 def test_free_tier_spacing_between_calls(pdf):
-    sleeps = []
+    sleeps: list[float] = []
     ex = GeminiExtractor(client=FakeClient(["{}", "{}"]), model="m", min_interval=6,
                          sleep=sleeps.append, clock=lambda: 100.0)
     ex.extract(pdf)

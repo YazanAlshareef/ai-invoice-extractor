@@ -31,7 +31,7 @@ def process_file(path: Path, extractor, store: Store, seen: set[str], today: dat
     if inv is not None:
         problems = (checks.check_totals(inv) + checks.check_date(inv, today)
                     + checks.check_duplicate(inv, seen) + checks.check_confidence(inv))
-    if problems:
+    if inv is None or problems:  # a failed schema always comes with problems
         store.add_review(path.name, problems, raw)
         return "review", problems
     store.add_invoice(inv, path.name, digest)
