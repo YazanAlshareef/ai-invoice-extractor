@@ -77,3 +77,29 @@ def test_review_row_holds_reasons_and_raw_json(tmp_path):
     assert row["source_file"] == "bad.pdf"
     assert row["reason"] == "total mismatch; low confidence"
     assert json.loads(row["raw_json"]) == {"vendor": "=X", "total": 5}
+
+
+def test_failed_csv_write_rolls_back_sqlite(tmp_path, monkeypatch):
+    import extractor.store as store_mod
+    real = store_mod._append
+
+    def fail_on_lines(path, cols, row):
+        if path.name == "line_items.csv":
+            raise OSError("disk full")
+        real(path, cols, row)
+
+    s = Store(tmp_path)
+    monkeypatch.setattr(store_mod, "_append", fail_on_lines)
+    try:
+        s.add_invoice(inv(), "a.pdf", "hash-a")
+    except OSError:
+        pass
+    else:
+        raise AssertionError("expected OSError")
+    # nothing committed, so the next run processes the file again
+    assert s.seen_keys() == set() and s.seen_hashes() == set()
+    assert s.db.execute("SELECT count(*) FROM line_items").fetchone()[0] == 0
+    monkeypatch.setattr(store_mod, "_append", real)
+    s.add_invoice(inv(), "a.pdf", "hash-a")
+    s.close()
+    assert len(_rows(tmp_path / "line_items.csv")) == len(inv().line_items)
