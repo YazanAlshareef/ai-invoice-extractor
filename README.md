@@ -126,6 +126,7 @@ The part I find most useful: inv_08 has a vendor typo (`o` for `0`) that is perf
 - One currency per invoice. Multi-page handling is whatever the model does.
 - The confidence score is the model's own and I don't trust it on its own.
 - In the CSV files, text that starts like a spreadsheet formula (`=`, `+`, `-`, `@`, tab, CR) gets a leading apostrophe. This covers the file name, vendor, invoice number, line descriptions and review reasons; `raw_json` and numbers are written as they are. SQLite keeps the original text.
+- An invoice is saved to SQLite and the CSV files in one step: if a CSV write fails, the SQLite rows are rolled back and the file is processed again on the next run. If the failure comes after `invoices.csv` was written (for example on `line_items.csv`), that retry can leave rows already written to `invoices.csv` or `line_items.csv` in the file twice; SQLite stays correct.
 
 `WALKTHROUGH.md` explains each file. MIT licence.
 
