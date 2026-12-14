@@ -49,6 +49,14 @@ review  inv_12.png  <- subtotal+tax 914.00 != total 924.00
 
 **Fixture, not Gemini.** None of the above is real model output. See Status.
 
+## At a glance
+
+![How ai-invoice-extractor fits together (animated)](docs/assets/hero.svg)
+
+![The 12 synthetic invoices after a dry run.](docs/assets/results.svg)
+
+*The 12 synthetic invoices after a dry run. Fixture answers, not Gemini. Both images are SVG; PNG copies are in `docs/assets/`.*
+
 ## Quick start
 
 ```bash
