@@ -123,3 +123,17 @@ def test_rejected_upload_does_not_use_quota(key, tmp_path):
     with pytest.raises(demo.DemoError):
         demo.run_live(bad, "s", lim)
     assert lim.left("s") == 1
+
+
+def test_preview_refuses_huge_image_and_zero_page_pdf(tmp_path, monkeypatch):
+    import pytest
+    from PIL import Image
+    from extractor import demo
+    monkeypatch.setattr(demo, "MAX_PREVIEW_PIXELS", 100)
+    big = tmp_path / "big.png"
+    Image.new("RGB", (20, 20)).save(big)
+    with pytest.raises(demo.DemoError):
+        demo.preview(big)
+    monkeypatch.setattr(demo, "MAX_PDF_PAGE_POINTS", 10)
+    with pytest.raises(demo.DemoError):
+        demo.preview(demo.SAMPLES / "inv_01.pdf")

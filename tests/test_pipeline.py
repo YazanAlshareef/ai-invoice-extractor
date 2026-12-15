@@ -17,7 +17,7 @@ def rows(p):
 def one_file_inbox(tmp_path):
     inbox = tmp_path / "in"
     inbox.mkdir()
-    (inbox / "x.pdf").write_bytes(b"x")
+    (inbox / "x.pdf").write_bytes(b"%PDF-1.4 x")
     return inbox
 
 
@@ -103,3 +103,76 @@ def test_fatal_error_still_closes_the_store(tmp_path, monkeypatch):
     with pytest.raises(FatalExtractionError):
         run(one_file_inbox(tmp_path), RetiredModel(), tmp_path / "out", TODAY)
     assert closed == [1]
+
+
+def _raw(**over):
+    base = {"vendor": "Acme", "invoice_number": "1", "invoice_date": "2026-01-01", "subtotal": 1, "tax": 0,
+            "total": 1, "currency": "USD", "confidence": 1,
+            "line_items": [{"description": "x", "quantity": 1, "unit_price": 1, "amount": 1}]}
+    return {**base, **over}
+
+
+class _Fixed:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def extract(self, p):
+        return self.raw
+
+
+def test_decimal_overflow_document_goes_to_review_not_crash(tmp_path):
+    huge = _raw(line_items=[{"description": "x", "quantity": "1e999999", "unit_price": "1e999999", "amount": 1}])
+    res = run(one_file_inbox(tmp_path), _Fixed(huge), tmp_path / "out", TODAY)
+    assert res["x.pdf"][0] == "review"
+
+
+def test_oversized_text_and_item_count_go_to_review(tmp_path):
+    for n, raw in enumerate((_raw(vendor="A" * 201), _raw(line_items=[_raw()["line_items"][0]] * 501))):
+        sub = tmp_path / str(n)
+        sub.mkdir()
+        res = run(one_file_inbox(sub), _Fixed(raw), sub / "out", TODAY)
+        assert res["x.pdf"][0] == "review"
+
+
+def test_file_that_is_not_what_its_extension_says_never_reaches_the_model(tmp_path):
+    inbox = tmp_path / "in"
+    inbox.mkdir()
+    (inbox / "fake.pdf").write_bytes(b"<html>not a pdf</html>")
+    (inbox / "empty.png").write_bytes(b"")
+
+    class Boom:
+        def extract(self, p):
+            raise AssertionError("model must not be called")
+
+    res = run(inbox, Boom(), tmp_path / "out", TODAY)
+    assert res["fake.pdf"][0] == "review" and "not a real PDF" in res["fake.pdf"][1][0]
+    assert res["empty.png"][0] == "review"
+
+
+def test_symlink_in_inbox_is_not_followed(tmp_path):
+    secret = tmp_path / "secret.pdf"
+    secret.write_bytes(b"%PDF-1.4 outside the inbox")
+    inbox = tmp_path / "in"
+    inbox.mkdir()
+    (inbox / "link.pdf").symlink_to(secret)
+
+    class Boom:
+        def extract(self, p):
+            raise AssertionError("model must not be called")
+
+    res = run(inbox, Boom(), tmp_path / "out", TODAY)
+    assert res["link.pdf"][0] == "review" and "symlink" in res["link.pdf"][1][0]
+
+
+def test_file_over_size_limit_is_refused(tmp_path, monkeypatch):
+    from extractor import pipeline
+    monkeypatch.setattr(pipeline, "MAX_FILE_BYTES", 5)
+    res = run(one_file_inbox(tmp_path), _Fixed(_raw()), tmp_path / "out", TODAY)
+    assert res["x.pdf"][0] == "review" and "too large" in res["x.pdf"][1][0]
+
+
+def test_long_raw_reply_is_truncated_in_review_csv(tmp_path):
+    raw = _raw(vendor="", junk="z" * 50_000)
+    run(one_file_inbox(tmp_path), _Fixed(raw), tmp_path / "out", TODAY)
+    cell = rows(tmp_path / "out" / "review.csv")[0]["raw_json"]
+    assert len(cell) < 21_000 and "truncated" in cell
