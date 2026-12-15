@@ -174,15 +174,27 @@ def run_live(path, session, limiter, extractor=None) -> Result:
     return _result("live", p.name, "ok" if status == "ok" else "review", reasons, rec.raw.get(p.name))
 
 
+MAX_PREVIEW_PIXELS = 25_000_000  # a 5 MB file can still declare a huge canvas
+MAX_PDF_PAGE_POINTS = 5000  # 5000 pt is about 70 inches; real invoices are ~600-850
+
+
 def preview(path):
     """PNG/JPG as is; first page of a PDF as an image. In memory only."""
     from PIL import Image
 
     p = Path(path)
     if p.suffix.lower() != ".pdf":
-        return Image.open(p).copy()
+        with Image.open(p) as im:  # reads the header only; refuse before decoding pixels
+            if im.width * im.height > MAX_PREVIEW_PIXELS:
+                raise DemoError("That image is too large to preview.")
+            return im.copy()
     import pymupdf
 
     with pymupdf.open(p) as doc:
+        if doc.page_count == 0:
+            raise DemoError("That PDF has no pages.")
+        rect = doc[0].rect
+        if rect.width > MAX_PDF_PAGE_POINTS or rect.height > MAX_PDF_PAGE_POINTS:
+            raise DemoError("That PDF page is too large to preview.")
         png = doc[0].get_pixmap(dpi=100).tobytes("png")
     return Image.open(io.BytesIO(png))

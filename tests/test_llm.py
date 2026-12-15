@@ -130,3 +130,33 @@ def test_parse_json_rejects_non_object():
 def test_empty_reply_has_a_clear_message(text):
     with pytest.raises(ExtractionError, match="no text"):
         parse_json(text)
+
+
+def test_api_key_is_redacted_from_error_text(monkeypatch):
+    from extractor.llm import redact
+    monkeypatch.setenv("GEMINI_API_KEY", "sekrit-key-123")
+    assert "sekrit" not in redact("bad request ?key=sekrit-key-123 failed")
+    assert "AIza" not in redact("url?key=AIzaSyA1234567890abcdefghijklmnop")
+
+
+def test_failed_call_error_does_not_leak_key(monkeypatch):
+    import pytest
+    from extractor.llm import ExtractionError, GeminiExtractor
+    monkeypatch.setenv("GEMINI_API_KEY", "sekrit-key-123")
+
+    class Err(Exception):
+        code = 400
+
+    class Client:
+        class models:
+            @staticmethod
+            def generate_content(**k):
+                raise Err("400 for key sekrit-key-123")
+
+    import tempfile
+    import pathlib
+    f = pathlib.Path(tempfile.mkdtemp()) / "a.pdf"
+    f.write_bytes(b"%PDF-1.4")
+    with pytest.raises(ExtractionError) as ei:
+        GeminiExtractor(client=Client(), min_interval=0, sleep=lambda s: None).extract(f)
+    assert "sekrit" not in str(ei.value)
